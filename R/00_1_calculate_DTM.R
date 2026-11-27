@@ -1,19 +1,12 @@
 # ============================================================
-# 05_gebietsmetriken.R
+# 00_1_calculate_DTM.R
 # ============================================================
 # Beschreibung:
-#   Laedt pro Untersuchungsgebiet den passenden Ausschnitt des amtlichen
-#   ALS-Gelaendemodells (BEV, 1 m) und berechnet daraus Gebietsmetriken:
-#   Deckungsgrad, Bestandeshoehe, Hangneigung, Exposition, Gelaenderauheit.
 #
 # Input:
-#   - Untersuchungsgebiete (fGDB)
-#   - CHM-Raster pro Gebiet aus Skript 01
-#   - ALS DTM 1 m des BEV (wird automatisch bezogen)
 #
 # Output:
-#   - gebiete_df: eine Zeile pro Untersuchungsgebiet
-#   - DTM-Ausschnitt pro Gebiet als .tif
+#
 #
 # Autor:       Mirco Ackermann
 # Datum:       02.10.2026

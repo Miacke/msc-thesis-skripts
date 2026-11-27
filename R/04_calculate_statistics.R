@@ -5,11 +5,10 @@
 #   - Statistische Auswertungen
 #
 # Input:
-#   - Untersuchungsgebiete
-#   - ordner mit laz-files
+#   - .rda-files aus 03_calculate_metrics
 #
 # Output:
-#   - auf Untersuchungsgebiete zugeschnittene und normalisierte laz-files
+#   - deskriptive statistische Werte pro Zelleund Grid
 #
 # Autor:       Mirco Ackermann
 # Datum:       19.08.2026
@@ -53,13 +52,6 @@ for (name in names(grids)){
   grid_withgeometry <- get(objname)  # weist Variabel zu
   rm(list = objname)  # grid_05/grid_1 wieder löschen
   
-  # TEMPORAER. Spaltennamen aus Skript 03 ins Englische übersetzen 
-  cn <- names(grid_withgeometry)
-  cn <- sub("_dichte$",  "_density",  cn)
-  cn <- sub("_abstand$", "_distance", cn)
-  cn <- sub("^kreuz_",   "cross_",    cn)
-  names(grid_withgeometry) <- cn
-  
   grid <- st_drop_geometry(grid_withgeometry)  # Geometrie löschen
   n <- nrow(grid)  # Zeilenzahl
   
@@ -97,7 +89,7 @@ for (name in names(grids)){
   all_cols <- unique(c(parallel_sample, cross_sample))
   m <- as.matrix(grid[, all_cols, drop = FALSE])  # wählt im grid alle Spalten aus, welche in all_cols stehen und wandelt sie in eine Matrix um. Die Werte stammen direkt aus dem grid
   
-  p <- m[cbind(seq_len(n), match(parallel_sample, colnames(m)))]  # erstellt logischer Vektor mit jenen werten von m welche gemäss parallel_sample angewählt werden sollen
+  p <- m[cbind(seq_len(n), match(parallel_sample, colnames(m)))]  # erstellt logischer Vektor mit jenen werten von m welche gemäss parallel_sample ausgewählt werden sollen
   k <- m[cbind(seq_len(n), match(cross_sample,    colnames(m)))]
   
   # Position der McNemartabelle in daten schreiben (4 crosskombinationen)
@@ -140,7 +132,6 @@ for (name in names(grids)){
     grid$parallel_pointdensity[mask] <- rowSums(as.matrix(grid[mask, paste0("L", fl, "_density"), drop = FALSE]))
     grid$parallel_distance_mean[mask] <- rowMeans(distance_m)
     grid$parallel_distance_range[mask] <-  apply(distance_m, 1, max) - apply(distance_m, 1, min)
-    grid$parallel_distance_sum[mask] <- rowSums(distance_m)
   }
   
   # Berechnung der Metriken des Kreuzfluges

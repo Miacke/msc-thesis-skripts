@@ -92,7 +92,11 @@ for (laz_file in laz_files){
   filename_parts <- strsplit(basename(laz_file), "_")[[1]]  # unterteilt den filenamen (nicht den ganzen pfad) in einzelne Teile welche durch "_" getrennt sind
   i <- strsplit(filename_parts[length(filename_parts)], "\\.")[[1]][1]  # nimmt den letzten teil, separiert nach "." und gibt von dieser liste den ersten vektor und von dort den ersten teil aus (= Untersuchungsgebiet)
   print(paste("Start in Untersuchungsgebiet Nr.", i))
-  
+  # 
+  # if (i != 7){  # Wenn Programm abbricht kann ggf. an bestimmter Stelle wieder eingesetzt werden.
+  #   print(paste("Gebiet Nr", i, "übersprugen"))
+  #   next
+  # }
   
   # laz-file einlesen
   laz <- readLAS(laz_file)

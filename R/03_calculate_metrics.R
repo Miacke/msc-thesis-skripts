@@ -9,7 +9,7 @@
 #   - Pfade der LAS-Files
 #
 # Output:
-#   - Rasterzellen innerhalb Untersuchungsgebieten mit Information ob Bodenpunkt vorhanden oder nicht
+#   - Rasterzellen innerhalb Untersuchungsgebieten mit div. Metriken
 #
 # Autor:       Mirco Ackermann
 # Datum:       19.08.2026
@@ -40,11 +40,14 @@ print(paste0("Start: ", start_time))
 
 # Untersuchungsgebiete
 survey_area_fgdb_path <- r"(A:\11_MasterThesis\01_DefStruktur\02_Data\02_Survey_areas\SURVEY_AREA_MSCTHESIS.gdb)"
-survey_area_fcname <- "survey_area_final_insideflightlines"
+survey_area_fcname <- "survey_area_final_outsideflightlines"
 survey_area <- st_read(survey_area_fgdb_path, layer = survey_area_fcname)
 
 # LAZ-Files
-laz_parent_folder <- r"(A:\11_MasterThesis\01_DefStruktur\02_Data\03_ALS-Data\BEV_Data_02\01_inside_flightlines)"
+laz_parent_folder <- r"(A:\11_MasterThesis\01_DefStruktur\02_Data\03_ALS-Data\BEV_Data_02\02_outside_flightlines)"
+
+# output folder
+output_folder <- r"(A:\11_MasterThesis\01_DefStruktur\07_Auswertungen\03_calculate_metrics\02_outside_flightlines)"
 
 # Fluglinien
 flightlines <- st_read(survey_area_fgdb_path, layer = "Fluglinien")
@@ -71,7 +74,7 @@ calc_line_metrics <- function(las,grid,column_prefix,cellsize){
   
   grid[[paste0(column_prefix, "_sa_min")]] <- pm$sa_min
   grid[[paste0(column_prefix, "_sa_max")]] <- pm$sa_max
-  grid[[paste0(column_prefix, "_dichte")]] <- pm$n / (cellsize^2)
+  grid[[paste0(column_prefix, "_density")]] <- pm$n / (cellsize^2)
   grid[[paste0(column_prefix, "_groundhit")]] <- pm$n_gp > 0
   grid[[paste0(column_prefix, "_n_gp")]] <- pm$n_gp
   grid[[paste0(column_prefix, "_n_lr")]] <- pm$n_lr
@@ -108,7 +111,7 @@ for (i in survey_area$SA_Nr){
   }
   
   # Nach Programmabbruch muss folgender Code angepasst ggf. an einer bestimmten Stelle eingesetzt werden
-  # if (i != 2){
+  # if (i != 7){
   #   print(paste0("Gebiet Nr.", i, " übersprungen"))
   #   next
   # }
@@ -143,9 +146,9 @@ for (i in survey_area$SA_Nr){
   grid_05$ID <- paste0(current_survey_area$SA_Nr, "_", seq_len(nrow(grid_05)))
   
   # Zellzentren einmal pro Gebiet berechnen
-  zentren_5 <- st_centroid(st_geometry(grid_5))
-  zentren_05 <- st_centroid(st_geometry(grid_05))
-  zentren_1 <- st_centroid(st_geometry(grid_1))
+  centroid_5 <- st_centroid(st_geometry(grid_5))
+  centroid_05 <- st_centroid(st_geometry(grid_05))
+  centroid_1 <- st_centroid(st_geometry(grid_1))
 
   print(paste("...Gitterzellen erstellt in", round(as.numeric(difftime(now(), start_time_grid, units = "mins")), 2), "min"))
   
@@ -164,27 +167,27 @@ for (i in survey_area$SA_Nr){
   # Berechnung der Metriken pro Fluglinie
   # =============================================================
   
-  start_time_scanangles <- now()
+  start_time_metrics <- now()
   for (fl in c(direction_1_path, direction_2_path)){
     
     # las file einer einzelnen linie einlesen
     las <- readALSLAS(fl)
     
     # str_bez herauslesen (eindeutig über alle fluglinien)
-    linie <- tools::file_path_sans_ext(basename(fl))
+    line <- tools::file_path_sans_ext(basename(fl))
     
-    grid_05 <- calc_line_metrics(las, grid_05, paste0("L", linie), 0.5)
-    grid_1  <- calc_line_metrics(las, grid_1,  paste0("L", linie), 1)
-    grid_5  <- calc_line_metrics(las, grid_5,  paste0("L", linie), 5)
+    grid_05 <- calc_line_metrics(las, grid_05, paste0("L", line), 0.5)
+    grid_1  <- calc_line_metrics(las, grid_1,  paste0("L", line), 1)
+    grid_5  <- calc_line_metrics(las, grid_5,  paste0("L", line), 5)
     rm(las); gc()
     
     # Abstand zur Fluglinie berechnen (da einzelne Zellen keine PUnkte haben und bei Scanangles dann NA steht)
-    geom_line <- flightlines[flightlines$STR_BEZ == linie, ]
-    grid_05[[paste0("L", linie, "_distance")]] <- as.numeric(st_distance(zentren_05, geom_line))
-    grid_1[[paste0("L", linie, "_distance")]]  <- as.numeric(st_distance(zentren_1,  geom_line))
-    grid_5[[paste0("L", linie, "_distance")]]  <- as.numeric(st_distance(zentren_5,  geom_line))
+    geom_line <- flightlines[flightlines$STR_BEZ == line, ]
+    grid_05[[paste0("L", line, "_distance")]] <- as.numeric(st_distance(centroid_05, geom_line))
+    grid_1[[paste0("L", line, "_distance")]]  <- as.numeric(st_distance(centroid_1,  geom_line))
+    grid_5[[paste0("L", line, "_distance")]]  <- as.numeric(st_distance(centroid_5,  geom_line))
     
-    print(paste("... polygon-metrics berechnet für Linie", fl, "in", round(as.numeric(difftime(now(), start_time_scanangles, units = "mins")), 2), "min"))
+    print(paste("... polygon-metrics berechnet für Linie", fl, "in", round(as.numeric(difftime(now(), start_time_metrics, units = "mins")), 2), "min"))
   }
   
 
@@ -270,9 +273,9 @@ for (i in survey_area$SA_Nr){
   # =============================================================
   
   # output file als data.frame speichern
-  save(grid_05, file=file.path(r"(A:\11_MasterThesis\01_DefStruktur\07_Auswertungen\03_calculate_metrics\01_inside_flightlines)", paste0(i, "_grid_05.Rda")))
-  save(grid_1, file=file.path(r"(A:\11_MasterThesis\01_DefStruktur\07_Auswertungen\03_calculate_metrics\01_inside_flightlines)", paste0(i, "_grid_1.Rda")))
-  save(grid_5, file=file.path(r"(A:\11_MasterThesis\01_DefStruktur\07_Auswertungen\03_calculate_metrics\01_inside_flightlines)", paste0(i, "_grid_5.Rda")))
+  save(grid_05, file=file.path(output_folder, paste0(i, "_grid_05.Rda")))
+  save(grid_1, file=file.path(output_folder, paste0(i, "_grid_1.Rda")))
+  save(grid_5, file=file.path(output_folder, paste0(i, "_grid_5.Rda")))
   
   # Memory freigeben
   rm(grid_05, grid_1, grid_5, grid_5_sfc, grid_05_sfc, grid_1_sfc, grid_5_sfc_selected, grid_05_sfc_selected, grid_1_sfc_selected)

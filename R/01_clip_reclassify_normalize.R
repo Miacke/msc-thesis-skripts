@@ -69,7 +69,7 @@ names(laz_files) <- flightline_vec  # benannter Vektor erstellen -> str_bez - "l
 
 for (i in survey_area$SA_Nr){  # jedes Untersuchungsgebiet
   
-  # if (i != 6){  # Wenn Programm abbricht kann ggf. an bestimmter Stelle wieder eingesetzt werden.
+  # if (i != 7){  # Wenn Programm abbricht kann ggf. an bestimmter Stelle wieder eingesetzt werden.
   #   print(paste("Gebiet Nr", i, "übersprugen"))
   #   next
   #   }
@@ -105,7 +105,7 @@ for (i in survey_area$SA_Nr){  # jedes Untersuchungsgebiet
   laz_clipped <- clip_roi(laz, sa_buffer)
   cat(paste0("Clip fertig in ", round(as.numeric(difftime(now(), start_time_clip, units = "mins")), 2), " min\n"))
   
-  # Neu klassifizieren (da einige Teile der Punktwolke nicht klassifiziert sind, ist die anshcliessende Normalisierung unbrauchbar)
+  # Neu klassifizieren (da einige Teile der Punktwolke nicht klassifi.0iert sind, ist die anshcliessende Normalisierung unbrauchbar)
   laz_clipped@data$Classification <- 0L
   
   # Boden und Noise neu Klassifizieren
